@@ -25,6 +25,8 @@
 class LoggingAPI
 {
 public:
+    virtual ~LoggingAPI() = default;
+
     virtual void info(std::string info_message, va_list args) = 0;
     virtual void error(std::string error_message, va_list args) = 0;
     virtual void warn(std::string warn_message, va_list args) = 0;
@@ -68,7 +70,7 @@ public:
     }
 
     void setLogger(LoggingAPI* logger){
-        if(m_logger!=nullptr)   
+        if(m_logger!=nullptr)
             delete m_logger;
         m_logger=logger;
     }

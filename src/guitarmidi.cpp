@@ -204,9 +204,6 @@ if (port == DEBUG_DATA_PORT)
 
 	case FRETBOARD_MIDIOUTPUT:
 	{
-		// printf("Connecting MIDI OUTPUT PORT\n");
-		//lv2_log_note(&g_logger, "Connecting MIDI OUTPUT PORT\n");
-		g_logger.info("Connecting MIDI OUTPUT PORT\n");
 		GuitarMidi::MidiOutputLV2 *midi = dynamic_cast<GuitarMidi::MidiOutputLV2 *>(fretboard->getMidiOutput());
 		midi->setMidiOutput((LV2_Atom_Sequence *)data);
 	}
