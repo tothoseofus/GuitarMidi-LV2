@@ -102,6 +102,10 @@ namespace GuitarMidi{
                 
             }
 
+            int samplesUntilWindowEnd() const noexcept {
+                return BUFFER_SIZE - m_current_buffer_offset;
+            }
+
             /** Processes a block of audio through all filters. */
             void process(int nsamples,int pos=0);
 
