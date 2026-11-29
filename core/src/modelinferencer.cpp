@@ -123,9 +123,14 @@
                 TfLiteXNNPackDelegateOptionsDefault();
             xnnpack_options.num_threads = NUM_INFERENCE_THREADS; // Set number of threads as appropriate for your
                                             // platform and application needs.
-            xnnpack_options.weight_cache_file_path = TfLiteXNNPackDelegateInMemoryFilePath();
+        
+            if (TfLiteXNNPackDelegateCanUseInMemoryWeightCacheProvider()) {
+                xnnpack_options.weight_cache_file_path =
+                    TfLiteXNNPackDelegateInMemoryFilePath();
+            }
+        
             // xnnpack_options.logging_level = TFLITE_XNNPACK_LOGGING_LEVEL_ERROR;
-
+        
             // Create and retain the XNNPACK delegate.
             m_xnnpack_delegate =
                 TfLiteXNNPackDelegateCreate(&xnnpack_options);
