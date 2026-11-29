@@ -282,14 +282,14 @@ Features listed here are development goals and may change as testing progresses.
 
 This repository uses CMake and C++20, with TensorFlow Lite and XNNPACK for model inference.
 
-A typical Debian/Ubuntu development environment requires Git, CMake, a compiler toolchain, LV2 development headers and zita-resampler development libraries.
+A typical Debian/Ubuntu development environment requires Git, CMake, a compiler toolchain and LV2 development headers. SpeexDSP is fetched by CMake.
 
 For example:
 
 ```bash
 sudo apt install \
     git cmake ninja-build build-essential \
-    libzita-resampler-dev lv2-dev
+    lv2-dev
 ```
 
 Clone the fork and initialise its submodules:
@@ -367,8 +367,6 @@ For the commercial ArtiString product, visit [Lodi Audio](https://www.lodi-audio
 
 ## Licence
 
-This repository is derived from the original GuitarMidi-LV2 project.
+The project-authored C++/LV2 plug-in and associated plug-in code in this fork are GPL-3.0-or-later. See [LICENSE](LICENSE). The existing historical neural-network materials retain their applicable historical terms, documented in [python/LICENSE](python/LICENSE); no new custom model licence is adopted. Third-party components retain their own licences. See [LICENSING.md](LICENSING.md) for the full scope, upstream commit record, model provenance, and outstanding third-party rights and corresponding-source considerations.
 
-Original copyright notices, applicable third-party licences and attribution must be preserved. See the repository's `LICENSE` file and individual source files for the applicable terms.
-
-Changes made in this fork do not imply ownership of the original neural network model or other upstream contributions.
+Original copyright notices and attribution are preserved. Copyright (C) 2022 Gerald Mwangi; copyright (C) 2026 Ken Spanks for original fork contributions.

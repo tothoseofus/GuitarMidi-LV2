@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Ken Spanks (original fork contributions)
+// See LICENSE and LICENSING.md for scope and attribution.
+
 #pragma once
 // Shared allocation-free streaming driver for the SpeexDSP resampler.
 // Owns no memory. The caller creates the state and output scratch at initialise.

@@ -36,7 +36,7 @@ if(DPKG_SHLIBDEPS_EXECUTABLE)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS YES)
 else()
     # Fallback: explicit dependency list when dpkg-shlibdeps is unavailable
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libzita-resampler1, libc6, libstdc++6, libgcc-s1")
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6, libstdc++6, libgcc-s1")
     if(BUILD_UI)
         string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libx11-6, libcairo2")
     endif()

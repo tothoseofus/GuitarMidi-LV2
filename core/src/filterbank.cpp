@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE and LICENSING.md for scope and attribution.
+
 // filterbank.cpp
 #include <guitarmidi/filterbank.hpp>
 #include <complex>

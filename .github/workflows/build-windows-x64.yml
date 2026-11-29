@@ -214,6 +214,12 @@ jobs:
             "guitarmidi.dll",
             "guitarmidi.tflite",
             "SPEEXDSP-LICENSE.txt",
+            "LICENSE.txt",
+            "MODEL-LICENSE.txt",
+            "LICENSING.md",
+            "THIRD_PARTY_NOTICES.md",
+            "licenses/tensorflow/LICENSE",
+            "licenses/xnnpack/LICENSE",
             "manifest.ttl",
             "guitarmidi.ttl",
             "modgui.ttl"
@@ -241,6 +247,10 @@ jobs:
           # Read generated metadata
           $manifest = Get-Content "$bundle/manifest.ttl" -Raw
           $pluginTTL = Get-Content "$bundle/guitarmidi.ttl" -Raw
+
+          if (-not $pluginTTL.Contains('doap:license <https://spdx.org/licenses/GPL-3.0-or-later.html>')) {
+            throw "Incorrect plug-in licence metadata"
+          }
 
           # Check unresolved placeholders
           $placeholderPattern = '#<[A-Z_][A-Z_0-9]*>'

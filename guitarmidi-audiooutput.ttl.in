@@ -39,7 +39,7 @@
 
         https://www.lodi-audio.com/plugins/artistring
     """ ;
-	doap:license <http://opensource.org/licenses/isc> ;
+	doap:license <https://spdx.org/licenses/GPL-3.0-or-later.html> ;
     lv2:optionalFeature lv2:hardRTCapable ;
     lv2:requiredFeature urid:map ;
 	#<GUITARMIDI_UI_REFERENCE>

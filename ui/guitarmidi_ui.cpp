@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE and LICENSING.md for scope and attribution.
+
 /*
  * GuitarMidi-LV2 - X11/Cairo UI
  *
