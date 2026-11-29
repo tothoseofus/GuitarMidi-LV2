@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Ken Spanks (original fork contributions)
+// See LICENSE and LICENSING.md for scope and attribution.
+
 #include <guitarmidi/midi_frame_time.hpp>
 #include <array>
 #include <cstdint>

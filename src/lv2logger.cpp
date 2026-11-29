@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE and LICENSING.md for scope and attribution.
+
 #include <lv2logger.hpp>
 
 LV2Logger::LV2Logger(LV2_URID_Map *map, LV2_Log_Log *log)

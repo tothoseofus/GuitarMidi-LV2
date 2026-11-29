@@ -142,6 +142,13 @@ jobs:
         test -f "$BUNDLE/guitarmidi.so"
         test -f "$BUNDLE/guitarmidi.tflite"
         test -f "$BUNDLE/SPEEXDSP-LICENSE.txt"
+        test -s "$BUNDLE/LICENSE.txt"
+        test -s "$BUNDLE/MODEL-LICENSE.txt"
+        test -s "$BUNDLE/LICENSING.md"
+        test -s "$BUNDLE/THIRD_PARTY_NOTICES.md"
+        test -s "$BUNDLE/licenses/tensorflow/LICENSE"
+        test -s "$BUNDLE/licenses/xnnpack/LICENSE"
+        grep -Fq 'doap:license <https://spdx.org/licenses/GPL-3.0-or-later.html>' "$BUNDLE/guitarmidi.ttl"
         if aarch64-linux-gnu-readelf -d "$BUNDLE/guitarmidi.so" | grep -iq 'zita'; then
           echo "ERROR: zita dynamic dependency remains"; exit 1
         fi

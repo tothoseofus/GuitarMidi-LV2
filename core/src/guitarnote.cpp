@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE and LICENSING.md for scope and attribution.
+
 #include <guitarmidi/guitarnote.hpp>
 #include <memory>
 namespace GuitarMidi

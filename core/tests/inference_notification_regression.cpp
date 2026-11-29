@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Ken Spanks (original fork contributions)
+// See LICENSE and LICENSING.md for scope and attribution.
+
 // Regression tests for the bounded SPSC queue and atomic notification.
 // Uses explicit checks so Release builds exercise every test.
 #include <guitarmidi/spscringbuffer.hpp>

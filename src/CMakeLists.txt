@@ -158,3 +158,6 @@ install(DIRECTORY
     "${MODGUI_SOURCE}/modgui/"
     DESTINATION guitarmidi-pistomp.lv2/modgui
 )
+
+# Install scoped project and third-party licence notices with all bundles.
+include("${CMAKE_SOURCE_DIR}/cmake/InstallLicenses.cmake")
