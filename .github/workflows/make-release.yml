@@ -48,7 +48,9 @@ jobs:
           fi
 
   build:
-    name: Build release artifacts
+    # Keep Windows builds and regression tests for development/testing.
+    # Only Linux artifacts are downloaded and published below.
+    name: Build all platforms
     needs: validate
     uses: ./.github/workflows/build-all.yml
     permissions:
@@ -69,13 +71,6 @@ jobs:
           path: release-input/arm64
           merge-multiple: true
 
-      - name: Download Windows x64 bundle
-        uses: actions/download-artifact@v6
-        with:
-          pattern: guitarmidi-windows-x64-build*
-          path: release-input/windows
-          merge-multiple: true
-
       - name: Download both Ubuntu Debian packages
         uses: actions/download-artifact@v6
         with:
@@ -91,13 +86,9 @@ jobs:
           set -euo pipefail
           test -f release-input/arm64/guitarmidi-pistomp.lv2/guitarmidi.so
           test -f release-input/arm64/guitarmidi-pistomp.lv2/manifest.ttl
-          test -f release-input/windows/guitarmidi-pistomp.lv2/guitarmidi.dll
-          test -f release-input/windows/guitarmidi-pistomp.lv2/manifest.ttl
           mkdir -p release-assets
           (cd release-input/arm64 &&
             zip -qr "../../release-assets/guitarmidi-pistomp-${RELEASE_TAG}-aarch64.zip" guitarmidi-pistomp.lv2)
-          (cd release-input/windows &&
-            zip -qr "../../release-assets/guitarmidi-pistomp-${RELEASE_TAG}-windows-x86_64.zip" guitarmidi-pistomp.lv2)
           find release-input/debian -maxdepth 1 -name '*.deb' -exec cp {} release-assets/ \;
           test "$(find release-assets -maxdepth 1 -name '*.deb' | wc -l)" -eq 2
           echo "Release assets:"
