@@ -290,3 +290,4 @@ jobs:
           name: guitarmidi-windows-x64-${{ env.BUILD_ID }}
           path: stage/
           if-no-files-found: error
+          retention-days: 7
