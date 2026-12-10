@@ -38,18 +38,39 @@ if(MSVC)
     target_compile_definitions(guitarmidi_zita_resampler PRIVATE _USE_MATH_DEFINES)
 endif()
 
+# Keep the scalar arithmetic order of the upstream SIMD kernel. In particular,
+# AArch64 compilers must not fuse the separate mul/add operations.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+    set_source_files_properties(src/filterbank.cpp tests/filterbank_window_regression.cpp
+        PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
+set(FILTERBANK_DSP_SOURCES
+    src/filterbank.cpp src/fretboardrepresentation.cpp src/guitarnote.cpp src/guitarstring.cpp)
+option(BUILD_TOOLS "Build standalone filterbank benchmark" OFF)
+if(BUILD_TOOLS OR (BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING))
+    add_executable(filterbank_bench ../tools/filterbank_bench.cpp ${FILTERBANK_DSP_SOURCES})
+endif()
+
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_executable(resampling_regression tests/resampling_regression.cpp)
     target_include_directories(resampling_regression PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_link_libraries(resampling_regression PRIVATE guitarmidi_zita_resampler)
     add_test(NAME resampling_regression COMMAND resampling_regression)
-    add_executable(filterbank_window_regression tests/filterbank_window_regression.cpp src/filterbank.cpp)
+    add_executable(filterbank_window_regression tests/filterbank_window_regression.cpp ${FILTERBANK_DSP_SOURCES})
     target_include_directories(filterbank_window_regression PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
     add_test(NAME filterbank_window_regression COMMAND filterbank_window_regression)
+    # Exercise optional audio-output code in CI even for headless LV2 builds.
+    add_executable(filterbank_window_regression_audio_output
+        tests/filterbank_window_regression.cpp ${FILTERBANK_DSP_SOURCES})
+    target_compile_definitions(filterbank_window_regression_audio_output PRIVATE WITH_AUDIO_OUTPUT)
+    add_test(NAME filterbank_window_regression_audio_output
+        COMMAND filterbank_window_regression_audio_output)
     option(GUITARMIDI_WINDOW_TEST_ASAN "Enable AddressSanitizer for filterbank regression" OFF)
     if(GUITARMIDI_WINDOW_TEST_ASAN AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
-        target_compile_options(filterbank_window_regression PRIVATE -fsanitize=address -fno-omit-frame-pointer)
-        set_property(TARGET filterbank_window_regression APPEND_STRING PROPERTY LINK_FLAGS " -fsanitize=address")
+        foreach(test_target filterbank_window_regression filterbank_window_regression_audio_output)
+            target_compile_options(${test_target} PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+            set_property(TARGET ${test_target} APPEND_STRING PROPERTY LINK_FLAGS " -fsanitize=address")
+        endforeach()
     endif()
 endif()
 

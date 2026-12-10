@@ -14,6 +14,7 @@
  * Public License for details. See LICENSE in the repository or
  * https://www.gnu.org/licenses/.
  */
+#include <cstdint>
 #include <vector>
 #include <map>
 #include <memory>
@@ -39,28 +40,30 @@ namespace GuitarMidi{
            
             AudioBuffer2D m_filterbankbuffer; //number of filters x buffersize
             AudioBuffer2D m_filterwaveformbuffer;
-            //filter coefficients for the filters in the filter bank for direct form II implementation
-            // Per filter, per section: biquad coefficients (a0 normalized to 1)
-            float m_b0[NUM_FILTERS][NUM_SECTIONS];
-            float m_b1[NUM_FILTERS][NUM_SECTIONS];
-            float m_b2[NUM_FILTERS][NUM_SECTIONS];
-            float m_a1[NUM_FILTERS][NUM_SECTIONS];
-            float m_a2[NUM_FILTERS][NUM_SECTIONS];
-
-            // Direct Form II state: two input history, two output history per section
-            float m_s1[NUM_FILTERS][NUM_SECTIONS];
-            float m_s2[NUM_FILTERS][NUM_SECTIONS];
-            float *m_input;
-            float *m_gain_db;
-            int m_hostbuffer_size;
+            // Section-major, filter-minor layout, as in upstream: four
+            // adjacent filters are one note's four harmonics.
+            alignas(16) float m_b0[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_b1[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_b2[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_a1[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_a2[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_s1[NUM_SECTIONS][NUM_FILTERS]{};
+            alignas(16) float m_s2[NUM_SECTIONS][NUM_FILTERS]{};
+            int16_t m_capture_column[BUFFER_SIZE];
+            const float *m_input = nullptr;
+            float *m_gain_db = nullptr;
+            int m_hostbuffer_size = 0;
             int m_current_buffer_offset;
+            // A chunk never crosses a row boundary. process() splits larger
+            // calls to preserve the existing rolling-window semantics.
+            void processChunk(int nsamples, int pos, int output_pos);
             uint32_t m_waveform_sample_phase = 0;
             uint32_t m_waveform_capture_column = 0;
             static constexpr uint32_t WAVEFORM_CAPTURE_INTERVAL = NATIVE_SAMPLERATE / 20;
             #ifdef WITH_AUDIO_OUTPUT
-            float *m_filter_output_buffer;  
-            float* m_note_select;
-            float* m_harmonic_select;
+            float *m_filter_output_buffer = nullptr;
+            float *m_note_select = nullptr;
+            float *m_harmonic_select = nullptr;
             #endif
             public:
             static constexpr uint32_t WAVEFORM_SAMPLES = 64;
@@ -92,11 +95,7 @@ namespace GuitarMidi{
             /** Sets the audio input buffer to process. */
             void setInput(const float *input)
             {
-                m_input = const_cast<float *>(input);
-                // for(auto f:m_filters){
-                //     f.second->setInput(input);
-                // }
-                
+                m_input = input;
             }
 
             int samplesUntilWindowEnd() const noexcept {
@@ -105,6 +104,8 @@ namespace GuitarMidi{
 
             /** Processes a block of audio through all filters. */
             void process(int nsamples,int pos=0);
+            /** Actual host callback size for bounded optional audio output. */
+            void setHostBlockSize(int size) noexcept { m_hostbuffer_size = size; }
 
             /** Returns the filter-bank output buffer. */
             AudioBuffer2D get_buffer() const{

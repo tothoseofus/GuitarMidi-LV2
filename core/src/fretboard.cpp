@@ -15,6 +15,7 @@
  */
 #include <guitarmidi/fretboard.hpp>
 #include <guitarmidi/resample_stream.hpp>
+#include <guitarmidi/denormals.hpp>
 #include <omp.h>
 #include <algorithm>
 
@@ -92,6 +93,10 @@ void FretBoard::discardPendingModelOutput()
 
 void FretBoard::process(int nsamples)
 {
+    // FTZ/DAZ is per thread. Scope it to the actual DSP callback and restore
+    // the host's mode afterwards, including when a host changes audio threads.
+    const ScopedFlushToZero flushToZero;
+    m_filterbank.setHostBlockSize(nsamples);
     // prepare the output stream
     m_noteinferencer.preprocess();
 

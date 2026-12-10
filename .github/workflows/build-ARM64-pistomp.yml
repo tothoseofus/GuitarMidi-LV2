@@ -104,6 +104,7 @@ jobs:
           -DBUILD_ANALYSIS_APP=OFF \
           -DBUILD_DEB=OFF \
           -DBUILD_TESTING=OFF \
+          -DBUILD_TOOLS=ON \
           -DGUITARMIDI_SYSEX_DIAGNOSTICS=OFF \
           -DGUITARMIDI_INFERENCE_DIAGNOSTICS=OFF \
           -DTFLITE_HOST_TOOLS_DIR="${TFLITE_HOST_TOOLS_DIR}" \
@@ -209,3 +210,24 @@ jobs:
         path: install_dist/
         if-no-files-found: error
 
+
+    # Separate development artifact: never add benchmark tools to the LV2
+    # installation or to the published release bundle.
+    - name: Package ARM64 filterbank benchmark
+      if: github.ref_name != 'master'
+      shell: bash
+      run: |
+        set -euo pipefail
+        test -f build/core/filterbank_bench
+        file build/core/filterbank_bench | grep -q 'ARM aarch64'
+        mkdir -p benchmark_dist
+        cp build/core/filterbank_bench benchmark_dist/
+        cp LICENSE benchmark_dist/
+
+    - name: Upload ARM64 filterbank benchmark
+      if: github.ref_name != 'master'
+      uses: actions/upload-artifact@v6
+      with:
+        name: filterbank-bench-pistomp-${{ env.BUILD_ID }}
+        path: benchmark_dist/
+        if-no-files-found: error
