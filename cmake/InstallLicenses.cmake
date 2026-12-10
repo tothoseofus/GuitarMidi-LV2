@@ -68,4 +68,8 @@ foreach(_source IN LISTS _vendored)
         guitarmidi_install_dependency_notices("${_source}" "vendored/${_name}")
     endif()
 endforeach()
-# SpeexDSP's original COPYING is already installed by core/CMakeLists.txt.
+# Zita is statically linked; preserve its original copyright and licence.
+install(FILES "${CMAKE_SOURCE_DIR}/ext/zita-resampler-1.11.2/COPYING"
+    DESTINATION "${_gm_bundle}" RENAME ZITA-RESAMPLER-LICENSE.txt)
+install(FILES "${CMAKE_SOURCE_DIR}/ext/zita-resampler-1.11.2/AUTHORS"
+    DESTINATION "${_gm_bundle}/licenses/zita-resampler")

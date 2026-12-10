@@ -20,39 +20,28 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
 include_directories(include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-# Build only the BSD-licensed SpeexDSP resampler rather than the full DSP suite.
-# Pin the upstream release for reproducible ARM64, Windows, and Linux builds.
-include(FetchContent)
-FetchContent_Declare(guitarmidi_speexdsp
-    GIT_REPOSITORY https://github.com/xiph/speexdsp.git
-    GIT_TAG SpeexDSP-1.2.1
-    GIT_SHALLOW TRUE
-)
-FetchContent_GetProperties(guitarmidi_speexdsp)
-if(NOT guitarmidi_speexdsp_POPULATED)
-    FetchContent_Populate(guitarmidi_speexdsp)
+# Bundle the same Zita-resampler 1.11.2 sources as upstream GuitarMidi.
+# Keep a separate static target so the standalone regression can use it
+# without linking TensorFlow Lite.
+set(ZITA_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../ext/zita-resampler-1.11.2/source")
+set(ZITA_SRCS
+    ${ZITA_SRC_DIR}/cresampler.cc
+    ${ZITA_SRC_DIR}/resampler-table.cc
+    ${ZITA_SRC_DIR}/resampler.cc
+    ${ZITA_SRC_DIR}/vresampler.cc)
+find_package(Threads REQUIRED)
+add_library(guitarmidi_zita_resampler STATIC ${ZITA_SRCS})
+set_target_properties(guitarmidi_zita_resampler PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(guitarmidi_zita_resampler PUBLIC "${ZITA_SRC_DIR}")
+target_link_libraries(guitarmidi_zita_resampler PUBLIC Threads::Threads)
+if(MSVC)
+    target_compile_definitions(guitarmidi_zita_resampler PRIVATE _USE_MATH_DEFINES)
 endif()
-
-add_library(guitarmidi_speex_resampler STATIC
-    "${guitarmidi_speexdsp_SOURCE_DIR}/libspeexdsp/resample.c")
-set_target_properties(guitarmidi_speex_resampler PROPERTIES
-    POSITION_INDEPENDENT_CODE ON)
-target_include_directories(guitarmidi_speex_resampler PUBLIC
-    "${guitarmidi_speexdsp_SOURCE_DIR}/include"
-    "${guitarmidi_speexdsp_SOURCE_DIR}/include/speex"
-    "${guitarmidi_speexdsp_SOURCE_DIR}/libspeexdsp")
-target_compile_definitions(guitarmidi_speex_resampler PUBLIC
-    OUTSIDE_SPEEX RANDOM_PREFIX=guitarmidi FLOATING_POINT)
-
-# Bundle the upstream BSD notice with every distributable LV2 plugin.
-install(FILES "${guitarmidi_speexdsp_SOURCE_DIR}/COPYING"
-    DESTINATION guitarmidi-pistomp.lv2
-    RENAME SPEEXDSP-LICENSE.txt)
 
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_executable(resampling_regression tests/resampling_regression.cpp)
     target_include_directories(resampling_regression PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_link_libraries(resampling_regression PRIVATE guitarmidi_speex_resampler)
+    target_link_libraries(resampling_regression PRIVATE guitarmidi_zita_resampler)
     add_test(NAME resampling_regression COMMAND resampling_regression)
     add_executable(filterbank_window_regression tests/filterbank_window_regression.cpp src/filterbank.cpp)
     target_include_directories(filterbank_window_regression PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -148,6 +137,6 @@ set_target_properties(guitarmidi_core PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
 target_link_libraries(guitarmidi_core PUBLIC
     tensorflow-lite
-    guitarmidi_speex_resampler
+    guitarmidi_zita_resampler
 )
 

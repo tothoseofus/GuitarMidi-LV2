@@ -164,7 +164,7 @@ jobs:
             test -f "$BUNDLE/guitarmidi.so"
             test -f "$BUNDLE/guitarmidi_ui.so"
             test -f "$BUNDLE/guitarmidi.tflite"
-            test -f "$BUNDLE/SPEEXDSP-LICENSE.txt"
+            test -f "$BUNDLE/ZITA-RESAMPLER-LICENSE.txt"
             test -s "$BUNDLE/LICENSE.txt"
             test -s "$BUNDLE/MODEL-LICENSE.txt"
             test -s "$BUNDLE/LICENSING.md"

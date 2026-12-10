@@ -49,21 +49,19 @@ bool FretBoard::initialize(const std::string &bundle_path, int samplerate, int b
     if (samplerate <= 0 || buffer_size <= 0)
         return false;
 
+    // Reinitialisation must not retain old resampling resources or phase.
+    delete[] m_resampled_buffer;
+    m_resampled_buffer = nullptr;
+    m_resampler.clear();
     if (samplerate != NATIVE_SAMPLERATE)
     {
-        g_logger.info("Host samplerate %d differs from native %d; enabling SpeexDSP",
+        g_logger.info("Host samplerate %d differs from native %d; enabling Zita",
                       samplerate, NATIVE_SAMPLERATE);
-        int error = RESAMPLER_ERR_SUCCESS;
-        m_resampler = speex_resampler_init(
-            1, static_cast<spx_uint32_t>(samplerate),
-            NATIVE_SAMPLERATE, SPEEX_RESAMPLER_QUALITY_DESKTOP, &error);
-        if (!m_resampler || error != RESAMPLER_ERR_SUCCESS)
+        if (!initializeResampler(m_resampler, samplerate, NATIVE_SAMPLERATE))
         {
-            g_logger.error("Failed to initialise SpeexDSP resampler");
+            g_logger.error("Failed to initialise Zita resampler");
             return false;
         }
-        // SpeexDSP maintains fractional phase and filter history internally.
-        // A fixed scratch buffer avoids allocations in the LV2 audio callback.
         m_resampled_buffer = new float[BUFFER_SIZE];
     }
 
@@ -150,7 +148,7 @@ void FretBoard::process_resampled(int nsamples, int pos)
             return true;
         });
     if (!ok)
-        g_logger.error("SpeexDSP streaming conversion failed");
+        g_logger.error("Zita streaming conversion failed");
 }
 
 void FretBoard::process_48k(int nsamples, int host_pos)

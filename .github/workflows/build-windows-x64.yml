@@ -77,7 +77,7 @@ jobs:
           if (-not (Test-Path "deps/include/lv2/core/lv2.h")) {
             throw "Missing LV2 headers"
           }
-          Write-Host "LV2 headers verified; SpeexDSP is fetched by CMake."
+          Write-Host "LV2 headers verified; Zita-resampler is bundled with the source."
 
       - name: Patch TensorFlow Lite MSVC Compatibility
         shell: pwsh
@@ -213,7 +213,7 @@ jobs:
           $required = @(
             "guitarmidi.dll",
             "guitarmidi.tflite",
-            "SPEEXDSP-LICENSE.txt",
+            "ZITA-RESAMPLER-LICENSE.txt",
             "LICENSE.txt",
             "MODEL-LICENSE.txt",
             "LICENSING.md",

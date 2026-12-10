@@ -6,7 +6,7 @@ GuitarMidi-LV2 includes or links third-party components. They retain their origi
 |---|---|
 | TensorFlow Lite | https://github.com/tensorflow/tensorflow/tree/a481b10260dfdf833a1b16007eead49c1d7febf3 — Apache-2.0; retain upstream notices |
 | XNNPACK | https://github.com/google/XNNPACK/tree/25b42dfddb0ee22170d73ff0d4b333ea1e6edfeb — BSD-3-Clause |
-| SpeexDSP | https://github.com/xiph/speexdsp/tree/SpeexDSP-1.2.1 — BSD; original COPYING installed separately |
+| Zita-resampler 1.11.2 | [Vendored upstream snapshot](https://github.com/geraldmwangi/GuitarMidi-LV2/tree/3f498a5b98845d62767acf86d0d6a32a655ed0d0/ext/zita-resampler-1.11.2) — GPL-3.0-or-later; original COPYING and AUTHORS installed; MSVC-only mutex compatibility patch in this fork |
 | Abseil | https://github.com/abseil/abseil-cpp/tree/d38452e1ee03523a208362186fd42248ff2609f6 — Apache-2.0 |
 | Eigen | https://gitlab.com/libeigen/eigen/-/tree/dcbaf2d608f306450f1e74949eb87e9a22a7ef4b — primarily MPL-2.0; retain component notices |
 | Ruy | https://github.com/google/ruy/tree/3286a34cc8de6149ac6844107dfdffac91531e72 — Apache-2.0 |

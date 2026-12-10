@@ -282,7 +282,7 @@ Features listed here are development goals and may change as testing progresses.
 
 This repository uses CMake and C++20, with TensorFlow Lite and XNNPACK for model inference.
 
-A typical Debian/Ubuntu development environment requires Git, CMake, a compiler toolchain and LV2 development headers. SpeexDSP is fetched by CMake.
+A typical Debian/Ubuntu development environment requires Git, CMake, a compiler toolchain and LV2 development headers. Zita-resampler 1.11.2 is vendored and statically compiled by CMake.
 
 For example:
 

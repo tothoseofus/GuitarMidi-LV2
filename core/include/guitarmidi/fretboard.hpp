@@ -22,7 +22,7 @@
 #include <map>
 #include <guitarmidi/noteinferencer.hpp>
 #include <guitarmidi/config.hpp>
-#include <speex/speex_resampler.h>
+#include <zita-resampler/resampler.h>
 #include <guitarmidi/fretboard_api.hpp>
 
 using namespace std;
@@ -48,7 +48,7 @@ private:
     FilterBank m_filterbank;
     NoteInferencer m_noteinferencer;
     int m_samplerate=48000;
-    SpeexResamplerState* m_resampler = nullptr;
+    Resampler m_resampler;
     const float* m_input_buffer = nullptr;
     float* m_resampled_buffer = nullptr;  // Fixed-size output scratch, allocated at initialise.
 
@@ -68,9 +68,6 @@ public:
     FretBoard(GuitarMidiOutput*);
     /** Releases resampling buffers and fretboard resources. */
     virtual ~FretBoard(){
-        if (m_resampler) {
-            speex_resampler_destroy(m_resampler);
-        }
         delete[] m_resampled_buffer;
     };
 

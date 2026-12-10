@@ -3,7 +3,6 @@
 // See LICENSE and LICENSING.md for scope and attribution.
 
 #include <guitarmidi/resample_stream.hpp>
-#include <speex/speex_resampler.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -44,11 +43,9 @@ struct Result
 Result convert(std::uint32_t rate, const std::vector<float>& input,
                const std::vector<std::uint32_t>& pattern)
 {
-    int err = 0;
-    SpeexResamplerState* state =
-        speex_resampler_init(1, rate, native_rate,
-                             SPEEX_RESAMPLER_QUALITY_DESKTOP, &err);
-    require(state && err == RESAMPLER_ERR_SUCCESS, "initialisation failed");
+    Resampler state;
+    require(GuitarMidi::initializeResampler(state, rate, native_rate),
+            "initialisation failed");
     std::array<float, scratch_size + 2> scratch{};
     Result result;
     std::size_t offset = 0;
@@ -76,12 +73,28 @@ Result convert(std::uint32_t rate, const std::vector<float>& input,
                 "scratch guard overwritten");
         offset += count;
     }
-    speex_resampler_destroy(state);
     return result;
+}
+
+void checkImpulse(std::uint32_t rate)
+{
+    constexpr std::size_t impulse_index = 256;
+    std::vector<float> input(4096, 0.f);
+    input[impulse_index] = 1.f;
+    const auto result = convert(rate, input, {1, 7, 53, 127, 480, 256, 1024, 3});
+    require(!result.samples.empty(), "empty impulse response");
+    const auto peak = std::max_element(result.samples.begin(), result.samples.end(),
+        [](float a, float b) { return std::abs(a) < std::abs(b); });
+    const double position = double(peak - result.samples.begin());
+    const double expected = double(impulse_index) * native_rate / rate;
+    require(std::abs(*peak) > 0.1f, "impulse peak missing");
+    require(std::abs(position - expected) * rate / native_rate < 2.1,
+            "impulse timeline misaligned");
 }
 
 void check(std::uint32_t rate)
 {
+    checkImpulse(rate);
     const auto input = signal(rate);
     const auto baseline = convert(rate, input, {512});
     const auto irregular = convert(rate, input, {1, 7, 53, 127, 480, 256, 1024, 3});
@@ -119,7 +132,9 @@ void check(std::uint32_t rate)
 int main()
 {
     check(44100);
+    check(88200);
     check(96000);
+    check(192000);
     // Native-rate processing bypasses this helper entirely in FretBoard.
     return 0;
 }
