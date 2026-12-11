@@ -1,0 +1,249 @@
+name: Build and Test GuitarMidi (Native ARM64)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-native:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
+    steps:
+    - name: Checkout repository recursively
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+    
+    - name: Set Build Version
+      shell: bash
+      run: |
+        SHORT_SHA=$(git rev-parse --short=7 HEAD)
+        BUILD_ID="build${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+        echo "BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
+        echo "Build version: $BUILD_ID"
+
+    - name: Install Native ARM64 Build Tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential cmake ninja-build ccache pkg-config binutils file zip curl tar xz-utils lv2-dev
+
+    
+    - name: Configure ARM64 Compilation Cache
+      shell: bash
+      run: |
+        echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+        echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+        echo "CCACHE_COMPRESS=true" >> "$GITHUB_ENV"
+        ccache --version
+
+    - name: Restore ARM64 Compilation Cache
+      id: arm64-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/ccache
+        key: arm64-native-ccache-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          arm64-native-ccache-v1-${{ runner.os }}-
+
+    - name: Reset ARM64 Cache Statistics
+      shell: bash
+      run: |
+        ccache --zero-stats
+
+    - name: Configure CMake for Native ARM64
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(uname -m)" = aarch64
+        uname -a
+        gcc --version
+        g++ --version
+        cmake --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_C_COMPILER=/usr/bin/gcc \
+          -DCMAKE_CXX_COMPILER=/usr/bin/g++ \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="${GITHUB_WORKSPACE}/install_dist" \
+          -DBUILD_UI=OFF \
+          -DBUILD_ANALYSIS_APP=OFF \
+          -DBUILD_DEB=OFF \
+          -DBUILD_TESTING=ON \
+          -DBUILD_TOOLS=ON \
+          -DGUITARMIDI_SYSEX_DIAGNOSTICS=OFF \
+          -DGUITARMIDI_INFERENCE_DIAGNOSTICS=OFF
+
+    - name: Build Native ARM64
+      run: cmake --build build --parallel 4
+
+    - name: Run Native ARM64 Regression Tests
+      run: ctest --test-dir build --no-tests=error --output-on-failure --verbose
+
+    - name: Run Filterbank Benchmark (cloud runner)
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ ! -x build/core/filterbank_bench ]]; then
+          echo "No filterbank benchmark on this branch."
+          exit 0
+        fi
+        mkdir -p benchmark_dist
+        {
+          echo "Native ARM64 cloud runner; not a Raspberry Pi 5 measurement."
+          lscpu
+          for block in 96 128 256; do
+            build/core/filterbank_bench --block "$block" --hops 3000 --ftz
+          done
+          build/core/filterbank_bench --block 128 --hops 3000 --burst-period 20
+          build/core/filterbank_bench --block 128 --hops 3000 --burst-period 20 --ftz
+        } | tee benchmark_dist/benchmark-results.txt
+
+    - name: Install Bundle
+      run: cmake --install build
+
+    - name: Show ARM64 Compilation Cache Statistics
+      shell: bash
+      run: |
+        echo "ARM64 compilation cache statistics:"
+        ccache --show-stats
+        ccache --show-config | grep -E 'cache_dir|max_size'
+
+    - name: Save ARM64 Compilation Cache
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.cache/ccache
+        key: arm64-native-ccache-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Verify LV2 Bundle and MOD GUI
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        BUNDLE="install_dist/guitarmidi-pistomp.lv2"
+
+        echo "Verifying piStomp ARM64 LV2 bundle..."
+
+        # Required plugin files
+        test -d "$BUNDLE"
+        test -f "$BUNDLE/guitarmidi.so"
+        test -f "$BUNDLE/guitarmidi.tflite"
+        # Permit comparison with the pre-Zita master baseline as well.
+        if [[ -f "$BUNDLE/ZITA-RESAMPLER-LICENSE.txt" ]]; then
+          test -s "$BUNDLE/ZITA-RESAMPLER-LICENSE.txt"
+        else
+          test -s "$BUNDLE/SPEEXDSP-LICENSE.txt"
+        fi
+        test -s "$BUNDLE/LICENSE.txt"
+        test -s "$BUNDLE/MODEL-LICENSE.txt"
+        test -s "$BUNDLE/LICENSING.md"
+        test -s "$BUNDLE/THIRD_PARTY_NOTICES.md"
+        test -s "$BUNDLE/licenses/tensorflow/LICENSE"
+        test -s "$BUNDLE/licenses/xnnpack/LICENSE"
+        grep -Fq 'doap:license <https://spdx.org/licenses/GPL-3.0-or-later.html>' "$BUNDLE/guitarmidi.ttl"
+        if readelf -d "$BUNDLE/guitarmidi.so" | grep -iq 'zita'; then
+          echo "ERROR: zita dynamic dependency remains"; exit 1
+        fi
+        test -f "$BUNDLE/manifest.ttl"
+        test -f "$BUNDLE/guitarmidi.ttl"
+
+        # Required MOD GUI files
+        test -f "$BUNDLE/modgui.ttl"
+        test -d "$BUNDLE/modgui"
+
+        if [[ -z "$(find "$BUNDLE/modgui" -type f -print -quit)" ]]; then
+          echo "ERROR: MOD GUI directory is empty"
+          exit 1
+        fi
+
+        # Check for unresolved template placeholders
+        if grep -Eq '#<[A-Z_][A-Z_0-9]*>' \
+          "$BUNDLE/manifest.ttl" "$BUNDLE/guitarmidi.ttl"; then
+          echo "ERROR: Unresolved TTL placeholders found"
+          exit 1
+        fi
+
+        # Verify the Linux binary reference
+        if ! grep -Fq 'lv2:binary <guitarmidi.so>' \
+          "$BUNDLE/manifest.ttl"; then
+          echo "ERROR: Incorrect ARM64 plugin binary reference"
+          exit 1
+        fi
+
+        # Verify MOD GUI reference
+        if ! grep -Fq '<modgui.ttl>' "$BUNDLE/manifest.ttl"; then
+          echo "ERROR: MOD GUI is not referenced in manifest.ttl"
+          exit 1
+        fi
+
+        # Headless builds must not advertise the native X11 UI
+        if grep -Fq 'GuitarMidi-LV2#ui' \
+          "$BUNDLE/manifest.ttl" "$BUNDLE/guitarmidi.ttl"; then
+          echo "ERROR: X11 UI metadata found in headless ARM64 build"
+          exit 1
+        fi
+
+        # Check the actual binary architecture
+        if ! file "$BUNDLE/guitarmidi.so" | grep -q 'ARM aarch64'; then
+          echo "ERROR: Plugin is not an ARM64 binary"
+          file "$BUNDLE/guitarmidi.so"
+          exit 1
+        fi
+
+        echo "ARM64 LV2 bundle verification successful"
+        echo "Final bundle contents:"
+        find "$BUNDLE" -type f | sort
+   
+    - name: Report Binary Compatibility
+      shell: bash
+      run: |
+        set -euo pipefail
+        BINARY=install_dist/guitarmidi-pistomp.lv2/guitarmidi.so
+        mkdir -p native-build-report
+        {
+          echo "Native ARM64 build; compatibility with piStompOS requires hardware validation."
+          file "$BINARY"
+          readelf -h "$BINARY"
+          readelf -d "$BINARY"
+          readelf --version-info "$BINARY"
+          ldd "$BINARY"
+        } | tee native-build-report/binary-compatibility.txt
+
+    - name: Upload Native Build Report
+      uses: actions/upload-artifact@v6
+      with:
+        name: arm64-native-report-${{ env.BUILD_ID }}
+        path: native-build-report/
+        if-no-files-found: error
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: guitarmidi-pistomp-native-${{ env.BUILD_ID }}
+        path: install_dist/
+        if-no-files-found: error
+
+
+    # Separate development artifact: never add benchmark tools to the LV2
+    # installation or to the published release bundle.
+    - name: Package ARM64 filterbank benchmark
+      if: ${{ hashFiles('build/core/filterbank_bench') != '' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        test -f build/core/filterbank_bench
+        file build/core/filterbank_bench | grep -q 'ARM aarch64'
+        mkdir -p benchmark_dist
+        cp build/core/filterbank_bench benchmark_dist/
+        cp LICENSE benchmark_dist/
+
+    - name: Upload ARM64 filterbank benchmark
+      if: ${{ hashFiles('build/core/filterbank_bench') != '' }}
+      uses: actions/upload-artifact@v6
+      with:
+        name: filterbank-bench-pistomp-native-${{ env.BUILD_ID }}
+        path: benchmark_dist/
+        if-no-files-found: error
